@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#004B87">
+  <title>Quantum Coach v3</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon-192.png">
+  <meta name="description" content="Quantum Coach — Entrena tu enfoque, libera tu poder.">
+  <style>
+    :root{--bg:#071528;--card:#0D2038;--txt:#E6EEF6;--muted:#9BB2C7;--pri:#004B87;--acc:#22D3EE;--ok:#22C55E;--warn:#F59E0B}
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#071528,#0A1A2F);font-family:system-ui,-apple-system,Segoe UI,Roboto;color:var(--txt)}
+    .wrap{max-width:1100px;margin:0 auto;padding:20px}
+    .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+    .grid{display:grid;gap:14px}
+    .cards{grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}
+    .card{background:linear-gradient(180deg,#0D2038,#0B1C32);border:1px solid #173452;border-radius:22px;padding:16px;box-shadow:0 12px 28px rgba(0,0,0,.32)}
+    h1,h2,h3{margin:0 0 .5rem}
+    .muted{color:var(--muted);font-size:.92rem}
+    .btn{cursor:pointer;border:1px solid #173452;background:#0A1F35;color:var(--txt);padding:11px 15px;border-radius:14px;transition:.2s transform,.2s box-shadow}
+    .btn:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(0,0,0,.24)} .btn.pri{background:linear-gradient(90deg,var(--pri),var(--acc));color:#041018;border:none}
+    .input,.select,textarea{width:100%;padding:11px 12px;background:#0A1F35;border:1px solid #173452;color:var(--txt);border-radius:12px}
+    .pill{display:inline-flex;align-items:center;gap:8px;padding:6px 10px;border-radius:999px;background:#0A1F35;border:1px solid #173452;color:#CFE3F5;font-size:.85rem}
+    .notice{border-left:4px solid var(--acc);background:#0A1F35;border-radius:12px;padding:10px 12px}
+    .kpi{font-size:1.7rem;font-weight:700}
+    .hr{height:1px;background:#173452;margin:12px 0}
+    .hidden{display:none}
+    footer{margin-top:24px;color:#9bb2c7;font-size:.9rem;text-align:center}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+    .tab{padding:8px 12px;border-radius:12px;border:1px solid #173452;background:#0A1F35;cursor:pointer}
+    .tab.active{background:linear-gradient(90deg,var(--pri),var(--acc));color:#041018;border:none}
+    .timer{font-size:2.2rem;font-weight:800;text-align:center;letter-spacing:1px}
+    .tag{padding:4px 8px;border-radius:8px;background:#0A1F35;border:1px solid #173452;font-size:.8rem}
+    .check{transform:scale(1.2)}
+    .bar{height:60px; display:flex; align-items:flex-end; gap:10px}
+    .bar div{width:36px; background:#22c55e; border-radius:8px 8px 0 0}
+    .headerRow{display:flex;justify-content:space-between;align-items:center}
+    .brand{display:flex;align-items:center;gap:12px}
+    .brand h1{letter-spacing:.5px}
+    .slogan{color:#93C5FD;font-size:.98rem}
+    #splash{position:fixed;inset:0;background:#071528;display:grid;place-items:center;z-index:50;animation:fadeOut 1.4s ease 1.0s forwards}
+    #splash img{width:min(340px,80vw);border-radius:16px;box-shadow:0 25px 60px rgba(0,0,0,.45)}
+    @keyframes fadeOut{to{opacity:0;visibility:hidden}}
+  </style>
+</head>
+<body>
+<div id="splash"><img src="splash.png" alt="Quantum Coach"></div>
+
+<div class="wrap grid" style="gap:20px">
+  <header class="card">
+    <div class="headerRow">
+      <div class="brand">
+        <img src="icon-192.png" alt="QC" width="44" height="44" style="border-radius:10px;border:1px solid #173452">
+        <div>
+          <h1>Quantum Coach</h1>
+          <div class="slogan">Entrena tu enfoque, libera tu poder.</div>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn" id="installBtn">Instalar</button>
+        <button class="btn" onclick="exportData()">Exportar</button>
+        <input type="file" id="restoreInput" class="hidden" accept=".json">
+        <button class="btn" onclick="document.getElementById('restoreInput').click()">Restaurar</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="grid cards">
+    <div class="card">
+      <h2>Sesión guiada</h2>
+      <div class="muted">Respiración → enfoque → identidad → 3 acciones visibles.</div>
+      <div class="hr"></div>
+      <div id="sessionStep" class="notice">1/4 Respiración 2’ (box 4-4-4-4)</div>
+      <div class="timer" id="sessionTimer">02:00</div>
+      <div class="row" style="justify-content:center">
+        <button class="btn pri" onclick="sessionStart()">Iniciar</button>
+        <button class="btn" onclick="sessionSkip()">Saltar</button>
+        <button class="btn" onclick="sessionReset()">Reiniciar</button>
+      </div>
+      <div class="muted" id="sessionCue" style="text-align:center;margin-top:6px">Listo para comenzar</div>
+    </div>
+
+    <div class="card">
+      <h2>Enfoque diario</h2>
+      <div class="muted">Tu “Una Cosa” para hoy.</div>
+      <div class="hr"></div>
+      <input id="focusInput" class="input" placeholder="Si solo hiciera una cosa hoy, sería...">
+      <div class="row" style="margin-top:8px">
+        <button class="btn pri" onclick="saveFocus()">Guardar</button>
+        <span class="pill">Hoy: <span id="focusToday">—</span></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Respiración 3’</h2>
+      <div class="muted">Box 4-4-4-4 con guía visual.</div>
+      <div class="hr"></div>
+      <div class="timer" id="breathTimer">03:00</div>
+      <div class="row" style="justify-content:center">
+        <button class="btn pri" onclick="startBreath()">Iniciar</button>
+        <button class="btn" onclick="stopBreath()">Detener</button>
+        <button class="btn" onclick="resetBreath()">Reiniciar</button>
+      </div>
+      <div class="muted" id="breathCue" style="text-align:center;margin-top:6px">Listo para comenzar</div>
+    </div>
+
+    <div class="card">
+      <h2>Identidad (afirmaciones)</h2>
+      <div class="hr"></div>
+      <textarea id="affInput" class="input" rows="3" placeholder="Ej: Soy un referente que aporta claridad y calma."></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="btn pri" onclick="addAff()">Agregar</button>
+        <button class="btn" onclick="shuffleAff()">Aleatorio</button>
+      </div>
+      <div class="hr"></div>
+      <div id="affList" class="grid"></div>
+    </div>
+
+    <div class="card">
+      <h2>Diario</h2>
+      <div class="tabs">
+        <div class="tab active" data-tab="grat">Gratitud</div>
+        <div class="tab" data-tab="int">Intención</div>
+        <div class="tab" data-tab="reframe">Reencuadre</div>
+      </div>
+      <div id="tab-grat"><textarea id="grat" class="input" rows="3" placeholder="3 cosas por las que agradezco..."></textarea></div>
+      <div id="tab-int" class="hidden"><textarea id="int" class="input" rows="3" placeholder="¿Cómo quiero sentirme y actuar hoy?"></textarea></div>
+      <div id="tab-reframe" class="hidden"><textarea id="reframe" class="input" rows="3" placeholder="Miedo/creencia → nuevo significado útil..."></textarea></div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn pri" onclick="saveJournal()">Guardar</button>
+        <span class="pill">Último guardado: <span id="lastSaved">—</span></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Hábitos (streak)</h2>
+      <div id="habitList" class="grid"></div>
+      <div class="row">
+        <input id="habitNew" class="input" placeholder="Nuevo hábito (ej: 1 contacto valioso)">
+        <button class="btn pri" onclick="addHabit()">Agregar</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="headerRow">
+      <h2>Métricas semanales</h2>
+      <span class="muted">Respiración, sesiones guiadas y rachas</span>
+    </div>
+    <div class="grid cards">
+      <div class="card">
+        <div class="muted">Entrenamientos respiración (últimos 7 días)</div>
+        <div id="barBreath" class="bar"></div>
+      </div>
+      <div class="card">
+        <div class="muted">Sesiones guiadas completadas</div>
+        <div id="barSession" class="bar"></div>
+      </div>
+      <div class="card">
+        <div class="muted">Racha total de hábitos (hoy)</div>
+        <div class="kpi" id="kpiStreak">0</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>© <span id="year"></span> Quantum Coach — Entrena tu enfoque, libera tu poder.</footer>
+</div>
+
+<script>
+  // PWA
+  let deferredPrompt; const installBtn=document.getElementById('installBtn');
+  window.addEventListener('beforeinstallprompt',(e)=>{ e.preventDefault(); deferredPrompt=e; installBtn.classList.remove('hidden'); });
+  installBtn.addEventListener('click', async ()=>{ if(!deferredPrompt) return; deferredPrompt.prompt(); await deferredPrompt.userChoice; deferredPrompt=null; installBtn.classList.add('hidden'); });
+  if('serviceWorker' in navigator){ window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js'); }); }
+
+  // State
+  const LS='quantum_coach_v3';
+  function load(){ try{return JSON.parse(localStorage.getItem(LS))||{}}catch{return{}} }
+  function save(s){ localStorage.setItem(LS, JSON.stringify(s)); }
+  let S = load();
+  const todayKey = new Date().toISOString().slice(0,10);
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  // Focus
+  const focusInput=document.getElementById('focusInput');
+  const focusToday=document.getElementById('focusToday');
+  function saveFocus(){ S.focus=S.focus||{}; S.focus[todayKey]=focusInput.value.trim(); save(S); render(); }
+
+  // Breath timer
+  let breathInt=null, totalSec=180, leftSec=totalSec;
+  const timerEl=document.getElementById('breathTimer'); const cueEl=document.getElementById('breathCue');
+  function fmt(n){const m=String(Math.floor(n/60)).padStart(2,'0'); const s=String(n%60).padStart(2,'0'); return m+':'+s;}
+  function step(){ leftSec--; timerEl.textContent=fmt(leftSec); const cues=['Inhalá','Sostené','Exhalá','Sostené']; cueEl.textContent=cues[Math.floor((totalSec-leftSec)%16/4)]; if(leftSec<=0){ stopBreath(); logMetric('breath'); }}
+  function startBreath(){ if(breathInt) return; cueEl.textContent='Inhalá'; breathInt=setInterval(step,1000); }
+  function stopBreath(){ clearInterval(breathInt); breathInt=null; cueEl.textContent='Pausa'; }
+  function resetBreath(){ stopBreath(); leftSec=totalSec; timerEl.textContent=fmt(leftSec); cueEl.textContent='Listo para comenzar'; }
+
+  // Affirmations
+  const affInput=document.getElementById('affInput'); const affList=document.getElementById('affList');
+  function addAff(){ const t=affInput.value.trim(); if(!t) return; S.aff=S.aff||[]; S.aff.unshift({id:crypto.randomUUID(), text:t, pinned:false}); affInput.value=''; save(S); render(); }
+  function delAff(id){ S.aff=S.aff.filter(a=>a.id!==id); save(S); render(); }
+  function pinAff(id){ S.aff=S.aff.map(a=>a.id===id?{...a,pinned:!a.pinned}:a); save(S); render(); }
+  function shuffleAff(){ if(!S.aff||S.aff.length===0) return; const r=S.aff[Math.floor(Math.random()*S.aff.length)]; alert(r.text); }
+
+  // Journal
+  const tabs=document.querySelectorAll('.tab');
+  const tabViews={grat:document.getElementById('tab-grat'), int:document.getElementById('tab-int'), reframe:document.getElementById('tab-reframe')};
+  tabs.forEach(t=>t.addEventListener('click',()=>{ tabs.forEach(x=>x.classList.remove('active')); t.classList.add('active'); Object.values(tabViews).forEach(v=>v.classList.add('hidden')); document.getElementById('tab-'+t.dataset.tab).classList.remove('hidden'); }));
+  const lastSaved=document.getElementById('lastSaved');
+  function saveJournal(){
+    S.journal=S.journal||{};
+    S.journal[todayKey]={grat:document.getElementById('grat').value,int:document.getElementById('int').value,reframe:document.getElementById('reframe').value, ts:new Date().toISOString()};
+    save(S); render();
+  }
+
+  // Habits
+  const habitList=document.getElementById('habitList'); const habitNew=document.getElementById('habitNew');
+  function addHabit(){ const t=habitNew.value.trim(); if(!t) return; S.habits=S.habits||[]; S.habits.push({id:crypto.randomUUID(), name:t, days:{}}); habitNew.value=''; save(S); render(); }
+  function toggleHabit(id){
+    const d=todayKey; S.habits=S.habits.map(h=>{ if(h.id===id){ h.days[d]=!h.days[d]; } return h; }); save(S); render();
+  }
+  function streak(h){
+    const days=h.days||{}; let s=0; let d=new Date();
+    while(true){ const k=d.toISOString().slice(0,10); if(days[k]){ s++; d.setDate(d.getDate()-1); } else { break; } }
+    return s;
+  }
+
+  // Guided session
+  const sessionPlan=[
+    {label:'1/4 Respiración 2’ (box 4-4-4-4)', sec:120},
+    {label:'2/4 Enfoque: definí tu Una Cosa (1’)', sec:60},
+    {label:'3/4 Identidad: 3 afirmaciones (1’)', sec:60},
+    {label:'4/4 Plan: 3 acciones visibles (1’)', sec:60}
+  ];
+  let sessIdx=0, sessLeft=0, sessInt=null;
+  const sessionStep=document.getElementById('sessionStep');
+  const sessionTimer=document.getElementById('sessionTimer');
+  const sessionCue=document.getElementById('sessionCue');
+  function sessionStart(){ if(sessInt) return; startStep(sessIdx); sessInt=setInterval(sessTick,1000); }
+  function startStep(i){ const st=sessionPlan[i]; sessLeft=st.sec; sessionStep.textContent=st.label; sessionTimer.textContent=fmt(sessLeft); sessionCue.textContent='En marcha'; }
+  function sessTick(){ sessLeft--; sessionTimer.textContent=fmt(sessLeft); if(sessLeft<=0){ sessIdx++; if(sessIdx>=sessionPlan.length){ sessionComplete(); } else { startStep(sessIdx); } } }
+  function sessionSkip(){ sessIdx++; if(sessIdx>=sessionPlan.length){ sessionComplete(); } else { startStep(sessIdx); } }
+  function sessionReset(){ clearInterval(sessInt); sessInt=null; sessIdx=0; startStep(0); sessionCue.textContent='Listo para comenzar'; }
+  function sessionComplete(){ clearInterval(sessInt); sessInt=null; sessIdx=0; sessionCue.textContent='¡Sesión completada!'; logMetric('session'); }
+
+  // Metrics
+  function logMetric(type){
+    const d=todayKey;
+    S.metrics=S.metrics||{breath:{}, session:{}};
+    if(type==='breath'){ S.metrics.breath[d]=(S.metrics.breath[d]||0)+1; }
+    if(type==='session'){ S.metrics.session[d]=(S.metrics.session[d]||0)+1; }
+    save(S); render();
+  }
+  function renderBars(id, map){
+    const el=document.getElementById(id); el.innerHTML='';
+    for(let i=6;i>=0;i--){
+      const dt=new Date(); dt.setDate(dt.getDate()-i);
+      const k=dt.toISOString().slice(0,10);
+      const v=(map&&map[k])||0;
+      const bar=document.createElement('div');
+      bar.style.height=(v*18+6)+'px';
+      bar.title = k+': '+v;
+      el.appendChild(bar);
+    }
+  }
+
+  // Export/Restore
+  function exportData(){ const blob = new Blob([JSON.stringify(S,null,2)], {type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='quantum_coach_backup_v3.json'; a.click(); URL.revokeObjectURL(url); }
+  document.getElementById('restoreInput').addEventListener('change', (e)=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>{ try{ S=JSON.parse(r.result); save(S); render(); alert('Restaurado'); }catch{ alert('Archivo inválido'); } }; r.readAsText(f); });
+
+  function render(){
+    // Focus
+    focusToday.textContent = (S.focus&&S.focus[todayKey]) ? S.focus[todayKey] : "—";
+
+    // Affirmations
+    const arr=(S.aff||[]).slice();
+    affList.innerHTML="";
+    arr.forEach(a=>{
+      const d=document.createElement('div'); d.className='row'; d.style.justifyContent='space-between';
+      d.innerHTML = `<span class="tag">${a.pinned?'📌':''} ${a.text}</span>
+        <span class="row">
+          <button class="btn" onclick="pinAff('${a.id}')">${a.pinned?'Quitar':'Fijar'}</button>
+          <button class="btn" onclick="delAff('${a.id}')">Borrar</button>
+        </span>`;
+      affList.appendChild(d);
+    });
+
+    // Journal info
+    if(S.journal && S.journal[todayKey]){ lastSaved.textContent = new Date(S.journal[todayKey].ts).toLocaleString(); }
+
+    // Habits
+    habitList.innerHTML="";
+    (S.habits||[]).forEach(h=>{
+      const checked = (h.days||{})[todayKey] ? 'checked' : '';
+      const s = streak(h);
+      const el=document.createElement('div'); el.className='row'; el.style.justifyContent='space-between';
+      el.innerHTML = `<label class="row"><input type="checkbox" class="check" ${checked} onchange="toggleHabit('${h.id}')"><span>${h.name}</span></label>
+        <span class="pill">Racha: ${s}</span>`;
+      habitList.appendChild(el);
+    });
+
+    // KPI streak
+    const totalStreak = (S.habits||[]).reduce((acc,h)=>acc+streak(h),0);
+    document.getElementById('kpiStreak').textContent = totalStreak;
+
+    // Bars
+    renderBars('barBreath', S.metrics&&S.metrics.breath);
+    renderBars('barSession', S.metrics&&S.metrics.session);
+  }
+
+  // Init
+  setTimeout(()=>{ const s=document.getElementById('splash'); if(s) s.remove(); }, 2400);
+  const tabs=document.querySelectorAll('.tab');
+  const tabViews={grat:document.getElementById('tab-grat'), int:document.getElementById('tab-int'), reframe:document.getElementById('tab-reframe')};
+  tabs.forEach(t=>t.addEventListener('click',()=>{ tabs.forEach(x=>x.classList.remove('active')); t.classList.add('active'); Object.values(tabViews).forEach(v=>v.classList.add('hidden')); document.getElementById('tab-'+t.dataset.tab).classList.remove('hidden'); }));
+  resetBreath(); (function initSess(){ document.getElementById('sessionStep').textContent = '1/4 Respiración 2’ (box 4-4-4-4)'; })(); render();
+</script>
+</body>
+</html>
